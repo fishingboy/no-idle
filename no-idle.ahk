@@ -84,6 +84,7 @@ Nudge(manual) {
         }
     }
 
+    sent := false
     try {
         prev := WinExist("A")
         wasMinimized := WinGetMinMax("ahk_id " hwnd) = -1
@@ -96,6 +97,7 @@ Nudge(manual) {
             Sleep(150)
             TapKey("Right")
             Sleep(200)
+            sent := true
         }
         if wasMinimized
             WinMinimize("ahk_id " hwnd)
@@ -105,8 +107,23 @@ Nudge(manual) {
         TrayTip("觸發失敗：" err.Message, "no-idle")
     }
 
-    if !manual
+    if manual {
+        if !sent
+            TrayTip("無法切換到 Roblox 視窗", "no-idle")
+        return
+    }
+    ; 沒送成功就不等下一輪，30 秒後重試，避免超過 20 分鐘期限
+    if sent
         ScheduleNext()
+    else
+        RetrySoon()
+}
+
+RetrySoon() {
+    global NextRunText
+    NextRunText := FormatTime(DateAdd(A_Now, 30, "Seconds"), "HH:mm:ss") "（重試）"
+    SetTimer(TimerTick, -30000)
+    UpdateTip()
 }
 
 ; 遊戲通常需要按住一小段時間才會認到按鍵
